@@ -3,265 +3,777 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>单摆物理模拟器 (已自愈修复版) - 人机协同程序设计</title>
+  <title>摆 · 实验室 | Week05 意图造物与 ReAct 闭环编程</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      background-color: #1a1a24;
-      color: #e0e6ed;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
       min-height: 100vh;
-      overflow: hidden;
-    }
-    header {
-      margin-bottom: 12px;
-      text-align: center;
-    }
-    h1 {
-      font-size: 1.4rem;
-      font-weight: 600;
-      color: #f0f4f8;
-    }
-    .badge {
-      display: inline-block;
-      margin-top: 4px;
-      font-size: 0.75rem;
-      padding: 2px 8px;
-      border-radius: 10px;
-      background: rgba(76, 175, 80, 0.2);
-      color: #81c784;
-      border: 1px solid rgba(76, 175, 80, 0.4);
-    }
-    .container {
+      padding: 20px 16px 28px;
+      background: radial-gradient(ellipse at 50% -10%, #1d2436 0%, #10121c 55%, #090a10 100%);
+      color: #e6ebf2;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", Roboto, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
     }
-    canvas {
-      display: block;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
-      border-radius: 12px;
-      background: radial-gradient(circle at center, #222232 0%, #15151e 100%);
+
+    .app { width: 100%; max-width: 940px; display: flex; flex-direction: column; gap: 14px; }
+
+    header { text-align: center; }
+    h1 { font-size: 1.55rem; font-weight: 650; letter-spacing: 1px; color: #f2f6fc; }
+    h1 span { font-size: .9rem; font-weight: 400; color: #7f9ec9; letter-spacing: 2px; margin-left: 8px; }
+    .sub { margin-top: 5px; font-size: .78rem; color: #8b97ad; }
+
+    .mode-switch {
+      display: inline-flex; gap: 4px; margin-top: 12px; padding: 4px;
+      background: rgba(20, 24, 38, .8); border: 1px solid rgba(255,255,255,.08);
+      border-radius: 30px;
     }
-    .control-panel {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-      padding: 12px 24px;
-      background: rgba(30, 30, 42, 0.75);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-      max-width: 800px;
-      width: 100%;
+    .mode-btn {
+      background: transparent; color: #94a3bb; border: none; cursor: pointer;
+      padding: 7px 20px; font-size: .8rem; border-radius: 24px; transition: all .22s ease;
     }
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 0.82rem;
+    .mode-btn:hover { color: #fff; }
+    .mode-btn.active {
+      color: #fff; font-weight: 600;
+      background: linear-gradient(135deg, #1e88e5 0%, #7b1fa2 100%);
+      box-shadow: 0 3px 14px rgba(70, 110, 220, .45);
     }
-    .control-label {
-      display: flex;
-      justify-content: space-between;
-      color: #90caf9;
-      font-weight: 500;
+
+    .stage { position: relative; width: 100%; max-width: 900px; margin: 0 auto; }
+    #canvas {
+      display: block; width: 100%; height: auto; margin: 0 auto;
+      border-radius: 14px; cursor: crosshair; touch-action: none;
+      background:
+        radial-gradient(circle at 50% 32%, rgba(42, 54, 84, .6) 0%, rgba(15, 18, 29, .92) 68%),
+        #0d0f18;
+      box-shadow: 0 18px 48px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.05);
     }
-    .val-display {
-      color: #fff;
-      font-family: monospace;
+    .hud {
+      position: absolute; top: 12px; right: 12px; pointer-events: none;
+      background: rgba(10, 14, 24, .72); border: 1px solid rgba(120,170,255,.2);
+      border-radius: 10px; padding: 9px 12px; min-width: 158px;
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     }
+    .hud-row { display: flex; justify-content: space-between; gap: 14px; font-size: .72rem; line-height: 1.75; }
+    .hud-row span:first-child { color: #8fa8cc; }
+    .hud-row span:last-child { color: #e8f3ff; font-family: Consolas, Monaco, monospace; }
+    .hud-title { font-size: .68rem; color: #64b5f6; letter-spacing: 1px; margin-bottom: 4px; }
+
+    .stage-hint {
+      position: absolute; left: 14px; bottom: 12px; pointer-events: none;
+      font-size: .72rem; color: #9fb4d0; background: rgba(10,14,24,.65);
+      padding: 5px 10px; border-radius: 7px; border: 1px solid rgba(255,255,255,.06);
+    }
+
+    .celestial-bar {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+      background: rgba(20, 24, 38, .7); padding: 8px 12px;
+      border-radius: 30px; border: 1px solid rgba(255,255,255,.07);
+    }
+    .planet-btn {
+      background: transparent; border: 1px solid rgba(255,255,255,.13); color: #aeb9cc;
+      padding: 6px 15px; font-size: .77rem; border-radius: 20px; cursor: pointer;
+      transition: all .22s ease;
+    }
+    .planet-btn:hover { background: rgba(255,255,255,.07); color: #fff; }
+    .planet-btn.active {
+      color: #fff; border-color: #00b0ff;
+      background: linear-gradient(135deg, #00b0ff 0%, #0081cb 100%);
+      box-shadow: 0 0 12px rgba(0,176,255,.45);
+    }
+
+    .panel {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 14px 22px; padding: 14px 18px;
+      background: rgba(24, 28, 42, .74); border: 1px solid rgba(255,255,255,.08);
+      border-radius: 14px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 26px rgba(0,0,0,.28);
+    }
+    .control-group { display: flex; flex-direction: column; gap: 5px; min-width: 150px; }
+    .control-label { display: flex; justify-content: space-between; gap: 12px; font-size: .76rem; color: #8fd0e8; }
+    .val-display { color: #fff; font-family: Consolas, Monaco, monospace; }
     input[type="range"] {
-      -webkit-appearance: none;
-      width: 140px;
-      height: 6px;
-      border-radius: 3px;
-      background: #33334d;
-      outline: none;
+      -webkit-appearance: none; appearance: none; width: 100%; height: 5px;
+      border-radius: 3px; background: #2c3450; outline: none; cursor: pointer;
     }
     input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: #00e5ff;
-      cursor: pointer;
-      box-shadow: 0 0 8px #00e5ff;
+      -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%;
+      background: #00e5ff; box-shadow: 0 0 8px rgba(0,229,255,.8); cursor: pointer;
     }
-    .btn-reset {
+    input[type="range"]::-moz-range-thumb {
+      width: 15px; height: 15px; border: none; border-radius: 50%;
+      background: #00e5ff; box-shadow: 0 0 8px rgba(0,229,255,.8); cursor: pointer;
+    }
+    .btn {
+      border: none; border-radius: 8px; padding: 9px 17px; font-size: .8rem;
+      font-weight: 600; color: #fff; cursor: pointer; transition: all .2s ease;
       background: linear-gradient(135deg, #1e88e5 0%, #1565c0 100%);
-      color: #fff;
-      border: none;
-      padding: 8px 18px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      border-radius: 8px;
-      cursor: pointer;
-      box-shadow: 0 2px 10px rgba(30, 136, 229, 0.4);
-      transition: all 0.2s ease;
-      align-self: center;
+      box-shadow: 0 3px 12px rgba(30,136,229,.35);
     }
-    .btn-reset:hover {
-      background: linear-gradient(135deg, #42a5f5 0%, #1e88e5 100%);
-      box-shadow: 0 4px 14px rgba(66, 165, 245, 0.6);
-      transform: translateY(-1px);
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 5px 16px rgba(30,136,229,.55); }
+    .btn:active { transform: translateY(1px); }
+    .btn.ghost { background: rgba(255,255,255,.07); box-shadow: none; font-weight: 500; }
+    .btn.ghost:hover { background: rgba(255,255,255,.14); }
+    .btn-group { display: flex; gap: 9px; flex-wrap: wrap; justify-content: center; }
+
+    .toggles { display: flex; gap: 14px; font-size: .75rem; color: #a9b8d0; }
+    .toggles label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+    .toggles input { accent-color: #00b0ff; cursor: pointer; }
+
+    .storage {
+      display: flex; align-items: center; gap: 6px; font-size: .72rem;
+      padding: 5px 11px; border-radius: 20px; border: 1px solid rgba(129,199,132,.3);
+      background: rgba(76,175,80,.1); color: #a5d6a7;
+    }
+    .storage.warn { border-color: rgba(255,183,77,.35); background: rgba(255,183,77,.1); color: #ffcc80; }
+
+    footer {
+      text-align: center; font-size: .71rem; color: #6f7d94; line-height: 1.9;
+      border-top: 1px solid rgba(255,255,255,.06); padding-top: 12px;
+    }
+    footer b { color: #90caf9; font-weight: 500; }
+
+    @media (max-width: 640px) {
+      h1 { font-size: 1.25rem; }
+      .hud { transform: scale(.86); transform-origin: top right; }
+      .control-group { min-width: 130px; }
+      .panel { gap: 12px; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="app">
     <header>
-      <h1>单摆物理模拟器 (已自愈修复版)</h1>
-      <span class="badge">Task 04 自愈基线：控制台 0 报错，事件绑定正常</span>
+      <h1>摆 · 实验室 <span>PENDULUM LAB</span></h1>
+      <p class="sub">Week 05 · 意图造物与 ReAct 闭环编程 · 单文件 / 零依赖 / HTML5 Canvas</p>
+      <div class="mode-switch">
+        <button id="modeSingle" class="mode-btn active" type="button">单摆 · 简谐振动</button>
+        <button id="modeDouble" class="mode-btn" type="button">双摆 · 混沌 RK4</button>
+      </div>
     </header>
 
-    <canvas id="canvas" width="800" height="460"></canvas>
+    <div class="stage">
+      <canvas id="canvas" width="900" height="500"></canvas>
+      <div class="hud">
+        <div class="hud-title">REAL-TIME TELEMETRY</div>
+        <div class="hud-row"><span>运行模式</span><span id="hudMode">单摆</span></div>
+        <div class="hud-row"><span>摆角 θ</span><span id="hudAngle">45.0°</span></div>
+        <div class="hud-row"><span>角速度 ω</span><span id="hudOmega">0.00</span></div>
+        <div class="hud-row"><span>估算周期 T</span><span id="hudPeriod">—</span></div>
+        <div class="hud-row"><span>帧率 FPS</span><span id="hudFps">—</span></div>
+      </div>
+      <div class="stage-hint" id="stageHint">拖动摆球可设定初始角度 · 空格暂停 · R 重置</div>
+    </div>
 
-    <div class="control-panel">
+    <div class="celestial-bar">
+      <button class="planet-btn active" type="button" data-g="9.8">地球 9.8</button>
+      <button class="planet-btn" type="button" data-g="1.6">月球 1.6</button>
+      <button class="planet-btn" type="button" data-g="24.8">木星 24.8</button>
+      <button class="planet-btn" type="button" data-g="0">太空失重 0.0</button>
+    </div>
+
+    <div class="panel">
       <div class="control-group">
-        <div class="control-label">
-          <span>摆长 (Length):</span>
-          <span id="lenVal" class="val-display">200 px</span>
-        </div>
+        <div class="control-label"><span>摆长 L</span><span id="lenVal" class="val-display">200 px</span></div>
         <input type="range" id="lenSlider" min="100" max="350" value="200" step="1">
       </div>
-
       <div class="control-group">
-        <div class="control-label">
-          <span>重力 (Gravity):</span>
-          <span id="gravVal" class="val-display">9.8</span>
-        </div>
-        <input type="range" id="gravSlider" min="1.0" max="25.0" value="9.8" step="0.1">
+        <div class="control-label"><span>重力 g</span><span id="gravVal" class="val-display">9.8</span></div>
+        <input type="range" id="gravSlider" min="0" max="25" value="9.8" step="0.1">
+      </div>
+      <div class="control-group">
+        <div class="control-label"><span>阻尼 k</span><span id="dampVal" class="val-display">0.0020</span></div>
+        <input type="range" id="dampSlider" min="0" max="0.010" value="0.002" step="0.0005">
       </div>
 
-      <div class="control-group">
-        <div class="control-label">
-          <span>空气阻尼 (Damping):</span>
-          <span id="dampVal" class="val-display">0.002</span>
-        </div>
-        <input type="range" id="dampSlider" min="0.000" max="0.010" value="0.002" step="0.0005">
+      <div class="toggles">
+        <label><input type="checkbox" id="trailToggle" checked> 运动轨迹</label>
+        <label><input type="checkbox" id="phaseToggle" checked> 相空间</label>
       </div>
 
-      <!-- ReAct 自愈落地：移除内联 onclick，改由下方 addEventListener 统一绑定 -->
-      <button id="resetBtn" class="btn-reset">重置摆动</button>
+      <div class="btn-group">
+        <button id="resetBtn" class="btn" type="button">重置摆动</button>
+        <button id="pauseBtn" class="btn ghost" type="button">暂停</button>
+        <button id="clearBtn" class="btn ghost" type="button">清空轨迹</button>
+      </div>
+
+      <div id="storageState" class="storage">本地参数已同步</div>
     </div>
+
+    <footer>
+      验收自检：双击本文件即可离线运行 · <b>F12 → Console 应为 0 条红色报错</b> · 无任何外部库 / CDN 依赖<br>
+      快捷键：<b>空格</b> 暂停/继续 · <b>R</b> 重置 · <b>1 / 2</b> 切换单摆 / 双摆 · 参数自动写入 localStorage
+    </footer>
   </div>
 
   <script>
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
+    (function () {
+      'use strict';
 
-    const origin = { x: canvas.width / 2, y: 80 };
-    let length = 200;
-    let gravity = 9.8;
-    let damping = 0.002;
+      /* ==================== 画布与坐标 ==================== */
+      const BASE_W = 900, BASE_H = 500;
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      const DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = BASE_W * DPR;
+      canvas.height = BASE_H * DPR;
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-    let angle = Math.PI / 4;
-    let angularVelocity = 0.0;
-    let angularAcceleration = 0.0;
+      const origin = { x: BASE_W / 2, y: 92 };
 
-    let lastTime = performance.now();
+      /* ==================== 物理状态 ==================== */
+      const CFG_KEY = 'ncu_week05_pendulum_lab_v1';
+      const M1 = 10, M2 = 10;
 
-    const lenSlider = document.getElementById('lenSlider');
-    const gravSlider = document.getElementById('gravSlider');
-    const dampSlider = document.getElementById('dampSlider');
-    const lenVal = document.getElementById('lenVal');
-    const gravVal = document.getElementById('gravVal');
-    const dampVal = document.getElementById('dampVal');
+      let mode = 'single';           // 'single' | 'double'
+      let length = 200;              // 摆长 L (px)
+      let gravity = 9.8;             // 当前重力（平滑过渡值）
+      let targetGravity = 9.8;       // 目标重力
+      let damping = 0.002;           // 空气阻尼系数
+      let angle = Math.PI / 4;       // 单摆摆角
+      let omega = 0;                 // 单摆角速度
+      let l1 = 132, l2 = 122;        // 双摆两段摆长
+      let doubleState = [Math.PI / 2, Math.PI / 2, 0, 0]; // [t1, t2, w1, w2]
 
-    lenSlider.addEventListener('input', (e) => {
-      length = parseFloat(e.target.value);
-      lenVal.textContent = length + ' px';
-    });
+      let showTrail = true, showPhase = true, paused = false;
+      let dragging = 0;              // 0 无 / 1 单摆球 / 2 双摆球1 / 3 双摆球2
+      let storageOK = true;
 
-    gravSlider.addEventListener('input', (e) => {
-      gravity = parseFloat(e.target.value);
-      gravVal.textContent = gravity.toFixed(1);
-    });
+      const bobTrail = [], chaosTrail = [], phaseTrail = [];
+      const MAX_TRAIL = 260, MAX_PHASE = 420;
 
-    dampSlider.addEventListener('input', (e) => {
-      damping = parseFloat(e.target.value);
-      dampVal.textContent = damping.toFixed(4);
-    });
+      /* ==================== DOM 引用 ==================== */
+      const el = {
+        modeSingle: document.getElementById('modeSingle'),
+        modeDouble: document.getElementById('modeDouble'),
+        lenSlider: document.getElementById('lenSlider'),
+        gravSlider: document.getElementById('gravSlider'),
+        dampSlider: document.getElementById('dampSlider'),
+        lenVal: document.getElementById('lenVal'),
+        gravVal: document.getElementById('gravVal'),
+        dampVal: document.getElementById('dampVal'),
+        trailToggle: document.getElementById('trailToggle'),
+        phaseToggle: document.getElementById('phaseToggle'),
+        resetBtn: document.getElementById('resetBtn'),
+        pauseBtn: document.getElementById('pauseBtn'),
+        clearBtn: document.getElementById('clearBtn'),
+        storageState: document.getElementById('storageState'),
+        hudMode: document.getElementById('hudMode'),
+        hudAngle: document.getElementById('hudAngle'),
+        hudOmega: document.getElementById('hudOmega'),
+        hudPeriod: document.getElementById('hudPeriod'),
+        hudFps: document.getElementById('hudFps'),
+        stageHint: document.getElementById('stageHint')
+      };
 
-    // 修复后的重置函数
-    function resetAnimation() {
-      angle = Math.PI / 4;
-      angularVelocity = 0.0;
-      angularAcceleration = 0.0;
-    }
+      /* ==================== 工具函数 ==================== */
+      function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
-    // ReAct 根因修复：不再依赖内联 onclick 在全局作用域中隐式查找函数名，
-    // 统一由 addEventListener 显式绑定，从架构上根除 ReferenceError 隐患。
-    document.getElementById('resetBtn').addEventListener('click', resetAnimation);
+      function syncLengths() {
+        l1 = length * 0.66;
+        l2 = length * 0.61;
+      }
 
-    function updatePhysics(dt) {
-      const gScaled = gravity * 60;
-      angularAcceleration = (-1 * gScaled / length) * Math.sin(angle);
-      angularVelocity += angularAcceleration * dt;
-      angularVelocity *= Math.max(0, 1 - damping * 60 * dt);
-      angle += angularVelocity * dt;
-    }
+      function singleBob() {
+        return {
+          x: origin.x + length * Math.sin(angle),
+          y: origin.y + length * Math.cos(angle)
+        };
+      }
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      function doubleBobs() {
+        const x1 = origin.x + l1 * Math.sin(doubleState[0]);
+        const y1 = origin.y + l1 * Math.cos(doubleState[0]);
+        const x2 = x1 + l2 * Math.sin(doubleState[1]);
+        const y2 = y1 + l2 * Math.cos(doubleState[1]);
+        return { x1: x1, y1: y1, x2: x2, y2: y2 };
+      }
 
-      const bobX = origin.x + length * Math.sin(angle);
-      const bobY = origin.y + length * Math.cos(angle);
+      function canvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (BASE_W / rect.width),
+          y: (e.clientY - rect.top) * (BASE_H / rect.height)
+        };
+      }
 
-      ctx.beginPath();
-      ctx.arc(origin.x, origin.y, 6, 0, Math.PI * 2);
-      ctx.fillStyle = '#90caf9';
-      ctx.shadowColor = '#42a5f5';
-      ctx.shadowBlur = 8;
-      ctx.fill();
+      /* ==================== 物理积分 ==================== */
+      function stepSingle(dt) {
+        // theta'' = -(g / L) * sin(theta)，g 按像素尺度缩放
+        const gScaled = gravity * 60;
+        const alpha = -(gScaled / length) * Math.sin(angle);
+        omega += alpha * dt;                                   // Euler-Cromer
+        omega *= Math.max(0, 1 - damping * 60 * dt);          // 线性阻尼衰减
+        angle += omega * dt;
+      }
 
-      ctx.beginPath();
-      ctx.moveTo(origin.x, origin.y);
-      ctx.lineTo(bobX, bobY);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.lineWidth = 2;
-      ctx.shadowBlur = 0;
-      ctx.stroke();
+      // 双摆拉格朗日方程的导数 [w1, w2, alpha1, alpha2]
+      function derivatives(s) {
+        const t1 = s[0], t2 = s[1], w1 = s[2], w2 = s[3];
+        const delta = t1 - t2;
+        const g = gravity * 100;
 
-      ctx.beginPath();
-      ctx.arc(bobX, bobY, 18, 0, Math.PI * 2);
-      ctx.fillStyle = '#00e5ff';
-      ctx.shadowColor = '#00e5ff';
-      ctx.shadowBlur = 16;
-      ctx.fill();
+        const den1 = l1 * (2 * M1 + M2 - M2 * Math.cos(2 * t1 - 2 * t2));
+        const num1 = -g * (2 * M1 + M2) * Math.sin(t1)
+                   - M2 * g * Math.sin(t1 - 2 * t2)
+                   - 2 * Math.sin(delta) * M2 * (w2 * w2 * l2 + w1 * w1 * l1 * Math.cos(delta));
+        const a1 = num1 / den1;
 
-      ctx.beginPath();
-      ctx.arc(bobX - 4, bobY - 4, 5, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-      ctx.shadowBlur = 0;
-      ctx.fill();
-    }
+        const den2 = l2 * (2 * M1 + M2 - M2 * Math.cos(2 * t1 - 2 * t2));
+        const num2 = 2 * Math.sin(delta) * (w1 * w1 * l1 * (M1 + M2)
+                   + g * (M1 + M2) * Math.cos(t1)
+                   + w2 * w2 * l2 * M2 * Math.cos(delta));
+        const a2 = num2 / den2;
 
-    function animate(currentTime) {
-      const dt = Math.min((currentTime - lastTime) / 1000, 0.05);
-      lastTime = currentTime;
+        return [w1, w2, a1, a2];
+      }
 
-      updatePhysics(dt);
-      draw();
+      // Runge-Kutta 4 阶积分
+      function rk4(s, h) {
+        const k1 = derivatives(s);
+        const k2 = derivatives(s.map(function (v, i) { return v + k1[i] * h * 0.5; }));
+        const k3 = derivatives(s.map(function (v, i) { return v + k2[i] * h * 0.5; }));
+        const k4 = derivatives(s.map(function (v, i) { return v + k3[i] * h; }));
+        return s.map(function (v, i) {
+          return v + (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+        });
+      }
 
+      function stepDouble(dt) {
+        const sub = 8, h = dt / sub;
+        for (let i = 0; i < sub; i++) {
+          doubleState = rk4(doubleState, h);
+          doubleState[2] *= Math.max(0, 1 - damping * 40 * h);
+          doubleState[3] *= Math.max(0, 1 - damping * 40 * h);
+        }
+      }
+
+      /* ==================== 绘制 ==================== */
+      function glowDot(x, y, r, color, blur) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = blur;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawGrid() {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= BASE_W; x += 45) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, BASE_H); ctx.stroke();
+        }
+        for (let y = 0; y <= BASE_H; y += 45) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(BASE_W, y); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(120,170,255,0.28)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(origin.x - 95, origin.y - 15);
+        ctx.lineTo(origin.x + 95, origin.y - 15);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPivot() {
+        glowDot(origin.x, origin.y, 6, '#90caf9', 10);
+      }
+
+      function drawSingle() {
+        const b = singleBob();
+
+        // 平衡位置参考线
+        ctx.save();
+        ctx.setLineDash([4, 7]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(origin.x, origin.y + length + 34);
+        ctx.stroke();
+        ctx.restore();
+
+        // 摆球运动轨迹
+        if (showTrail && bobTrail.length > 1) {
+          ctx.save();
+          for (let i = 1; i < bobTrail.length; i++) {
+            const p0 = bobTrail[i - 1], p1 = bobTrail[i];
+            const t = i / bobTrail.length;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.strokeStyle = 'rgba(0,229,255,' + (t * 0.42).toFixed(3) + ')';
+            ctx.lineWidth = 0.5 + t * 2.2;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 摆线
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = 'rgba(210,230,255,0.6)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+
+        drawPivot();
+
+        // 发光摆球 + 高光
+        glowDot(b.x, b.y, 18, '#00e5ff', 22);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(b.x - 5, b.y - 5, 5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+        ctx.fill();
+        ctx.restore();
+
+        if (showPhase) drawPhasePortrait();
+      }
+
+      function drawDouble(now) {
+        const b = doubleBobs();
+
+        // 彩虹渐变拖尾
+        if (showTrail && chaosTrail.length > 1) {
+          ctx.save();
+          for (let i = 1; i < chaosTrail.length; i++) {
+            const p0 = chaosTrail[i - 1], p1 = chaosTrail[i];
+            const t = i / chaosTrail.length;
+            const hue = (i * 1.6 + now * 0.03) % 360;
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.strokeStyle = 'hsla(' + hue.toFixed(0) + ',100%,66%,' + (t * 0.72).toFixed(3) + ')';
+            ctx.lineWidth = 0.5 + t * 2.6;
+            ctx.shadowColor = 'hsl(' + hue.toFixed(0) + ',100%,60%)';
+            ctx.shadowBlur = 6;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.strokeStyle = 'rgba(220,232,255,0.55)';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.restore();
+
+        drawPivot();
+        glowDot(b.x1, b.y1, 12, '#ff4081', 16);
+        glowDot(b.x2, b.y2, 14, '#00e5ff', 20);
+      }
+
+      function drawPhasePortrait() {
+        const w = 190, h = 124;
+        const x = BASE_W - w - 16, y = BASE_H - h - 16;
+        ctx.save();
+        ctx.fillStyle = 'rgba(9,13,24,0.82)';
+        ctx.strokeStyle = 'rgba(120,170,255,0.28)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeRect(x, y, w, h);
+
+        ctx.fillStyle = 'rgba(160,200,255,0.88)';
+        ctx.font = '11px Consolas, monospace';
+        ctx.fillText('PHASE  θ - ω', x + 10, y + 17);
+
+        const cx = x + w / 2, cy = y + h / 2 + 6;
+        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+        ctx.beginPath();
+        ctx.moveTo(x + 10, cy); ctx.lineTo(x + w - 10, cy);
+        ctx.moveTo(cx, y + 24); ctx.lineTo(cx, y + h - 8);
+        ctx.stroke();
+
+        if (phaseTrail.length > 1) {
+          for (let i = 1; i < phaseTrail.length; i++) {
+            const p0 = phaseTrail[i - 1], p1 = phaseTrail[i];
+            const t = i / phaseTrail.length;
+            const px0 = cx + (p0.a / Math.PI) * (w / 2 - 14);
+            const py0 = cy - (p0.w / 6) * (h / 2 - 20);
+            const px1 = cx + (p1.a / Math.PI) * (w / 2 - 14);
+            const py1 = cy - (p1.w / 6) * (h / 2 - 20);
+            ctx.beginPath();
+            ctx.moveTo(px0, py0);
+            ctx.lineTo(px1, py1);
+            ctx.strokeStyle = 'rgba(129,199,255,' + (t * 0.85).toFixed(3) + ')';
+            ctx.lineWidth = 1.3;
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function draw(now) {
+        ctx.clearRect(0, 0, BASE_W, BASE_H);
+        drawGrid();
+        if (mode === 'single') drawSingle();
+        else drawDouble(now);
+      }
+
+      /* ==================== 交互行为 ==================== */
+      function clearTrails() {
+        bobTrail.length = 0;
+        chaosTrail.length = 0;
+        phaseTrail.length = 0;
+      }
+
+      function setMode(m, persist) {
+        mode = m;
+        const isSingle = m === 'single';
+        el.modeSingle.classList.toggle('active', isSingle);
+        el.modeDouble.classList.toggle('active', !isSingle);
+        el.hudMode.textContent = isSingle ? '单摆' : '双摆 RK4';
+        el.stageHint.textContent = isSingle
+          ? '拖动摆球设定初始角度 · 空格暂停 · R 重置'
+          : '拖拽任一摆球改变初值并释放 · 感受混沌翻转';
+        clearTrails();
+        if (isSingle) { angle = Math.PI / 4; omega = 0; }
+        else { doubleState = [Math.PI / 2, Math.PI / 2, 0, 0]; }
+        if (persist !== false) saveConfig();
+      }
+
+      function resetAll() {
+        if (mode === 'single') { angle = Math.PI / 4; omega = 0; }
+        else { doubleState = [Math.PI / 2, Math.PI / 2, 0, 0]; }
+        clearTrails();
+      }
+
+      function togglePause() {
+        paused = !paused;
+        el.pauseBtn.textContent = paused ? '继续' : '暂停';
+      }
+
+      function setPlanet(btn, gVal) {
+        document.querySelectorAll('.planet-btn').forEach(function (b) {
+          b.classList.remove('active');
+        });
+        btn.classList.add('active');
+        targetGravity = gVal;
+        el.gravSlider.value = String(gVal);
+        el.gravVal.textContent = gVal.toFixed(1);
+        saveConfig();
+      }
+
+      function syncUI() {
+        el.lenSlider.value = String(length);
+        el.lenVal.textContent = length + ' px';
+        el.gravSlider.value = String(targetGravity);
+        el.gravVal.textContent = targetGravity.toFixed(1);
+        el.dampSlider.value = String(damping);
+        el.dampVal.textContent = damping.toFixed(4);
+        el.trailToggle.checked = showTrail;
+        el.phaseToggle.checked = showPhase;
+        document.querySelectorAll('.planet-btn').forEach(function (b) {
+          b.classList.toggle('active', Math.abs(parseFloat(b.dataset.g) - targetGravity) < 0.05);
+        });
+      }
+
+      function updateStorageBadge() {
+        el.storageState.textContent = storageOK ? '本地参数已同步' : '本地存储受限 · 已降级为内存态';
+        el.storageState.className = storageOK ? 'storage' : 'storage warn';
+      }
+
+      function saveConfig() {
+        // file:// 协议下部分浏览器禁用 localStorage，静默降级，绝不向控制台抛错
+        try {
+          localStorage.setItem(CFG_KEY, JSON.stringify({
+            mode: mode, length: length, gravity: targetGravity,
+            damping: damping, showTrail: showTrail, showPhase: showPhase
+          }));
+          storageOK = true;
+        } catch (e) {
+          storageOK = false;
+        }
+        updateStorageBadge();
+      }
+
+      function loadConfig() {
+        try {
+          const raw = localStorage.getItem(CFG_KEY);
+          if (!raw) return;
+          const c = JSON.parse(raw);
+          if (typeof c.length === 'number') length = clamp(c.length, 100, 350);
+          if (typeof c.gravity === 'number') {
+            targetGravity = clamp(c.gravity, 0, 25);
+            gravity = targetGravity;
+          }
+          if (typeof c.damping === 'number') damping = clamp(c.damping, 0, 0.01);
+          if (typeof c.showTrail === 'boolean') showTrail = c.showTrail;
+          if (typeof c.showPhase === 'boolean') showPhase = c.showPhase;
+          if (c.mode === 'single' || c.mode === 'double') mode = c.mode;
+        } catch (e) {
+          storageOK = false;
+        }
+        updateStorageBadge();
+      }
+
+      /* ==================== 事件绑定（ReAct 自愈结论：全部显式绑定，零内联 onclick） ==================== */
+      el.modeSingle.addEventListener('click', function () { setMode('single'); });
+      el.modeDouble.addEventListener('click', function () { setMode('double'); });
+
+      el.lenSlider.addEventListener('input', function (e) {
+        length = parseFloat(e.target.value);
+        el.lenVal.textContent = length + ' px';
+        syncLengths();
+        saveConfig();
+      });
+
+      el.gravSlider.addEventListener('input', function (e) {
+        targetGravity = parseFloat(e.target.value);
+        el.gravVal.textContent = targetGravity.toFixed(1);
+        document.querySelectorAll('.planet-btn').forEach(function (b) {
+          b.classList.toggle('active', Math.abs(parseFloat(b.dataset.g) - targetGravity) < 0.05);
+        });
+        saveConfig();
+      });
+
+      el.dampSlider.addEventListener('input', function (e) {
+        damping = parseFloat(e.target.value);
+        el.dampVal.textContent = damping.toFixed(4);
+        saveConfig();
+      });
+
+      el.trailToggle.addEventListener('change', function (e) {
+        showTrail = e.target.checked;
+        if (!showTrail) clearTrails();
+        saveConfig();
+      });
+
+      el.phaseToggle.addEventListener('change', function (e) {
+        showPhase = e.target.checked;
+        if (!showPhase) phaseTrail.length = 0;
+        saveConfig();
+      });
+
+      el.resetBtn.addEventListener('click', resetAll);
+      el.pauseBtn.addEventListener('click', togglePause);
+      el.clearBtn.addEventListener('click', clearTrails);
+
+      document.querySelectorAll('.planet-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setPlanet(btn, parseFloat(btn.dataset.g));
+        });
+      });
+
+      canvas.addEventListener('pointerdown', function (e) {
+        const p = canvasPoint(e);
+        if (mode === 'single') {
+          const b = singleBob();
+          if (Math.hypot(p.x - b.x, p.y - b.y) < 30) { dragging = 1; omega = 0; }
+        } else {
+          const b = doubleBobs();
+          if (Math.hypot(p.x - b.x2, p.y - b.y2) < 28) {
+            dragging = 3; doubleState[2] = 0; doubleState[3] = 0;
+          } else if (Math.hypot(p.x - b.x1, p.y - b.y1) < 28) {
+            dragging = 2; doubleState[2] = 0; doubleState[3] = 0;
+          }
+        }
+        if (dragging) { clearTrails(); canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); }
+      });
+
+      window.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        const p = canvasPoint(e);
+        if (dragging === 1) {
+          angle = Math.atan2(p.x - origin.x, p.y - origin.y);
+          omega = 0;
+        } else if (dragging === 2) {
+          doubleState[0] = Math.atan2(p.x - origin.x, p.y - origin.y);
+        } else if (dragging === 3) {
+          const b = doubleBobs();
+          doubleState[1] = Math.atan2(p.x - b.x1, p.y - b.y1);
+        }
+      });
+
+      window.addEventListener('pointerup', function () { dragging = 0; });
+      window.addEventListener('pointercancel', function () { dragging = 0; });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+        if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+        else if (e.key === 'r' || e.key === 'R') resetAll();
+        else if (e.key === '1') setMode('single');
+        else if (e.key === '2') setMode('double');
+      });
+
+      /* ==================== 主循环 ==================== */
+      let lastTime = performance.now();
+      let hudLast = 0, frames = 0, fpsLast = lastTime, fps = 0;
+
+      function updateHUD(now) {
+        if (now - hudLast < 120) return;
+        hudLast = now;
+        el.hudAngle.textContent = (angle * 180 / Math.PI).toFixed(1) + '°';
+        el.hudOmega.textContent = (mode === 'single' ? omega : doubleState[3]).toFixed(2);
+        const g = gravity * 60;
+        el.hudPeriod.textContent = (mode === 'single' && g > 0.01)
+          ? (2 * Math.PI * Math.sqrt(length / g)).toFixed(2) + ' s'
+          : '—';
+        el.hudFps.textContent = fps ? String(fps) : '—';
+      }
+
+      function animate(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.033);
+        lastTime = now;
+
+        if (!paused && !dragging) {
+          gravity += (targetGravity - gravity) * Math.min(1, dt * 5);
+          if (mode === 'single') stepSingle(dt);
+          else stepDouble(dt);
+        }
+
+        if (!dragging) {
+          if (mode === 'single') {
+            const b = singleBob();
+            if (showTrail) {
+              bobTrail.push({ x: b.x, y: b.y });
+              if (bobTrail.length > MAX_TRAIL) bobTrail.shift();
+            }
+            if (showPhase) {
+              phaseTrail.push({ a: angle, w: omega });
+              if (phaseTrail.length > MAX_PHASE) phaseTrail.shift();
+            }
+          } else {
+            const b = doubleBobs();
+            if (showTrail) {
+              chaosTrail.push({ x: b.x2, y: b.y2 });
+              if (chaosTrail.length > MAX_TRAIL) chaosTrail.shift();
+            }
+          }
+        }
+
+        draw(now);
+
+        frames++;
+        if (now - fpsLast >= 500) {
+          fps = Math.round(frames * 1000 / (now - fpsLast));
+          frames = 0;
+          fpsLast = now;
+        }
+        updateHUD(now);
+        requestAnimationFrame(animate);
+      }
+
+      /* ==================== 启动 ==================== */
+      syncLengths();
+      loadConfig();
+      syncUI();
+      setMode(mode, false);
       requestAnimationFrame(animate);
-    }
-
-    requestAnimationFrame(animate);
+    })();
   </script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>单摆物理模拟器 (交互控制版) - 人机协同程序设计</title>
+  <title>单摆物理模拟器 (已自愈修复版) - 人机协同程序设计</title>
   <style>
     * {
       box-sizing: border-box;
@@ -36,9 +36,9 @@
       font-size: 0.75rem;
       padding: 2px 8px;
       border-radius: 10px;
-      background: rgba(33, 150, 243, 0.2);
-      color: #64b5f6;
-      border: 1px solid rgba(33, 150, 243, 0.4);
+      background: rgba(76, 175, 80, 0.2);
+      color: #81c784;
+      border: 1px solid rgba(76, 175, 80, 0.4);
     }
     .container {
       display: flex;
@@ -52,7 +52,6 @@
       border-radius: 12px;
       background: radial-gradient(circle at center, #222232 0%, #15151e 100%);
     }
-    /* 毛玻璃控制面板 */
     .control-panel {
       display: flex;
       flex-wrap: wrap;
@@ -101,10 +100,6 @@
       background: #00e5ff;
       cursor: pointer;
       box-shadow: 0 0 8px #00e5ff;
-      transition: transform 0.1s ease;
-    }
-    input[type="range"]::-webkit-slider-thumb:hover {
-      transform: scale(1.15);
     }
     .btn-reset {
       background: linear-gradient(135deg, #1e88e5 0%, #1565c0 100%);
@@ -124,22 +119,18 @@
       box-shadow: 0 4px 14px rgba(66, 165, 245, 0.6);
       transform: translateY(-1px);
     }
-    .btn-reset:active {
-      transform: translateY(1px);
-    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>单摆物理模拟器 (交互控制版)</h1>
-      <span class="badge">Task 03: 实时参数绑定与物理阻尼交互</span>
+      <h1>单摆物理模拟器 (已自愈修复版)</h1>
+      <span class="badge">Task 04 自愈基线：控制台 0 报错，事件绑定正常</span>
     </header>
 
     <canvas id="canvas" width="800" height="460"></canvas>
 
     <div class="control-panel">
-      <!-- 摆长滑块 -->
       <div class="control-group">
         <div class="control-label">
           <span>摆长 (Length):</span>
@@ -148,7 +139,6 @@
         <input type="range" id="lenSlider" min="100" max="350" value="200" step="1">
       </div>
 
-      <!-- 重力滑块 -->
       <div class="control-group">
         <div class="control-label">
           <span>重力 (Gravity):</span>
@@ -157,7 +147,6 @@
         <input type="range" id="gravSlider" min="1.0" max="25.0" value="9.8" step="0.1">
       </div>
 
-      <!-- 阻尼滑块 -->
       <div class="control-group">
         <div class="control-label">
           <span>空气阻尼 (Damping):</span>
@@ -166,8 +155,8 @@
         <input type="range" id="dampSlider" min="0.000" max="0.010" value="0.002" step="0.0005">
       </div>
 
-      <!-- 重置按钮 -->
-      <button id="resetBtn" class="btn-reset" onclick="resetSimulation()">重置摆动</button>
+      <!-- ReAct 自愈落地：移除内联 onclick，改由下方 addEventListener 统一绑定 -->
+      <button id="resetBtn" class="btn-reset">重置摆动</button>
     </div>
   </div>
 
@@ -175,19 +164,17 @@
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
 
-    // 物理系统状态
     const origin = { x: canvas.width / 2, y: 80 };
     let length = 200;
     let gravity = 9.8;
     let damping = 0.002;
 
-    let angle = Math.PI / 4;   // 默认初始角度 45 度
+    let angle = Math.PI / 4;
     let angularVelocity = 0.0;
     let angularAcceleration = 0.0;
 
     let lastTime = performance.now();
 
-    // DOM 元素引用
     const lenSlider = document.getElementById('lenSlider');
     const gravSlider = document.getElementById('gravSlider');
     const dampSlider = document.getElementById('dampSlider');
@@ -195,7 +182,6 @@
     const gravVal = document.getElementById('gravVal');
     const dampVal = document.getElementById('dampVal');
 
-    // 事件监听绑定
     lenSlider.addEventListener('input', (e) => {
       length = parseFloat(e.target.value);
       lenVal.textContent = length + ' px';
@@ -211,21 +197,22 @@
       dampVal.textContent = damping.toFixed(4);
     });
 
-    // 重置摆动函数
-    function resetSimulation() {
+    // 修复后的重置函数
+    function resetAnimation() {
       angle = Math.PI / 4;
       angularVelocity = 0.0;
       angularAcceleration = 0.0;
     }
 
+    // ReAct 根因修复：不再依赖内联 onclick 在全局作用域中隐式查找函数名，
+    // 统一由 addEventListener 显式绑定，从架构上根除 ReferenceError 隐患。
+    document.getElementById('resetBtn').addEventListener('click', resetAnimation);
+
     function updatePhysics(dt) {
       const gScaled = gravity * 60;
       angularAcceleration = (-1 * gScaled / length) * Math.sin(angle);
-      
-      // 速度更新并施加空气阻尼衰减
       angularVelocity += angularAcceleration * dt;
       angularVelocity *= Math.max(0, 1 - damping * 60 * dt);
-      
       angle += angularVelocity * dt;
     }
 
@@ -235,7 +222,6 @@
       const bobX = origin.x + length * Math.sin(angle);
       const bobY = origin.y + length * Math.cos(angle);
 
-      // 支点
       ctx.beginPath();
       ctx.arc(origin.x, origin.y, 6, 0, Math.PI * 2);
       ctx.fillStyle = '#90caf9';
@@ -243,7 +229,6 @@
       ctx.shadowBlur = 8;
       ctx.fill();
 
-      // 摆绳
       ctx.beginPath();
       ctx.moveTo(origin.x, origin.y);
       ctx.lineTo(bobX, bobY);
@@ -252,7 +237,6 @@
       ctx.shadowBlur = 0;
       ctx.stroke();
 
-      // 摆球
       ctx.beginPath();
       ctx.arc(bobX, bobY, 18, 0, Math.PI * 2);
       ctx.fillStyle = '#00e5ff';
@@ -260,7 +244,6 @@
       ctx.shadowBlur = 16;
       ctx.fill();
 
-      // 高光
       ctx.beginPath();
       ctx.arc(bobX - 4, bobY - 4, 5, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';

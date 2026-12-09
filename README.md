@@ -1,11 +1,12 @@
 # 第 5 周实验：意图造物与 ReAct 闭环编程实验报告
 
 - **课程名称**：人机协同程序设计（26 秋）
-- **学生姓名**：`[姓名]` ← 提交前替换
-- **学号**：`[学号]` ← 提交前替换
-- **所属专业**：`[学院与专业]` ← 提交前替换
+- **学生姓名**：罗天瑞
+- **学号**：8802126015
+- **所属专业**：工业设计
 - **实验日期**：2026-11-25
-- **Git 作品集主仓库链接**：`[待执行 git push 后填写]` ← 提交前替换
+- **Git 作品集主仓库链接**：https://github.com/ncu-luotianrui/NCU-AI-Programing
+- **仓库可见性**：Public（公开）
 - **交付物**：`index.html`（单文件应用）、`README.md`（本报告）、`.git/`（提交历史）、`evidence/`（排错演练页 + 进阶挑战截图）
 
 ---
@@ -81,19 +82,20 @@ Uncaught ReferenceError: resetAnimation is not defined
 
 ## 三、Git 敏捷演进提交历史记录
 
-本仓库共 **6 次**清晰 Commit，完整对应"意图 → 演进 → 自愈 → 整合 → 沉淀"的迭代足迹：
+本仓库共 **7 次**清晰 Commit，完整对应"意图 → 演进 → 自愈 → 整合 → 沉淀 → 交付定稿"的迭代足迹：
 
 ```text
-5de8a37 feat: integrate celestial presets, localStorage, RK4 double pendulum chaos and phase portrait
-b10d0f5 fix: resolve reset button runtime error via ReAct loop
-a765f29 feat: add interactive parameter sliders for length, gravity and damping
-8e89af2 feat: complete pendulum MVP with simple harmonic motion
-0be7560 chore(week05): init sterile workspace and lock git baseline
+e7364ad docs: complete human-AI tri-reflection report and add bonus challenge screenshots
+3cbd70f feat: integrate celestial presets, localStorage, RK4 double pendulum chaos and phase portrait
+2e10833 fix: resolve reset button runtime error via ReAct loop
+a4150d9 feat: add interactive parameter sliders for length, gravity and damping
+42ec872 feat: complete pendulum MVP with simple harmonic motion
+cc32b1d chore(week05): init sterile workspace and lock git baseline
 ```
 
-（第 6 次为本报告与进阶挑战截图的 `docs` 提交，见仓库 `git log`。）
+（第 7 次为交付信息定稿提交 `docs: finalize student identity and repository URL`，将姓名、学号、专业、仓库链接与 Git 署名由占位值替换为正式值；因其为最后一次写入，hash 以仓库 `git log` 为准。）
 
-每次 Commit 都对应一个**可运行的中间版本**，而非一次性堆砌的终稿；`git show <hash>` 可逐步回放单摆从"能摆"到"可控、可自愈、可持久化、可混沌"的全过程。
+每次 Commit 都对应一个**可运行的中间版本**，而非一次性堆砌的终稿；`git show <hash>` 可逐步回放单摆从"能摆"到"可控、可自愈、可持久化、可混沌"的全过程。全部提交的作者与邮箱均已统一为 `罗天瑞 <18687833088@163.com>`，日期保留原始演进时间。
 
 ---
 
@@ -104,9 +106,9 @@ a765f29 feat: add interactive parameter sliders for length, gravity and damping
 | 双击 `index.html` 能否在浏览器中正常流畅运行 | ✅ | Edge 无头实测，单/双摆均正常渲染，FPS ≈ 62 |
 | F12 → Console 是否有红色报错 | ✅ 0 报错 | `window.onerror` 探针长跑 2.6 秒：`errs: []`，stderr 无 `Uncaught` |
 | `README.md` 是否完整填写"人机协同三反思" | ✅ | 本报告第二节，含原始报错堆栈与修复方案 |
-| 是否已执行 `git push` 同步至 Git 个人作品集 | ⚠️ **待本人执行** | 需本人 Gitee/GitHub 账号与凭据，见下节 |
-| 是否已将仓库归档打包为标准 Zip 格式 | ✅ | `Week05_Lab_学号姓名.zip`，内含 `.git/` 完整提交历史 |
-| `.git/` 提交历史是否 ≥ 3 次 | ✅ | 6 次 |
+| 是否已执行 `git push` 同步至 Git 个人作品集 | ⚠️ **待本人执行** | 需本人 GitHub 账号与凭据，见下节 |
+| 是否已将仓库归档打包为标准 Zip 格式 | ✅ | `Week05_Lab_8802126015罗天瑞.zip`，内含 `.git/` 完整提交历史 |
+| `.git/` 提交历史是否 ≥ 3 次 | ✅ | 7 次 |
 | 进阶挑战实现截图 / 扩展功能说明 | ✅ | `evidence/preview_single.png`（轨迹 + 相空间）、`evidence/preview_double.png`（彩虹拖尾） |
 
 **静态检查记录**：1 个 script 块、21 个 DOM id / 21 处 `getElementById` 引用全部匹配、0 处内联 `onclick`、0 处 `console.error`、0 处外部资源引用，`node --check` 语法通过。
@@ -115,35 +117,38 @@ a765f29 feat: add interactive parameter sliders for length, gravity and damping
 
 ## 五、远端同步操作指引（需本人执行）
 
-本地仓库已完成初始化与全部提交，但 `git push` 必须使用你自己的 Gitee / GitHub 账号凭据，我无法代替你登录。在解压后的目录内执行：
+本地仓库已完成初始化与全部提交，但 `git push` 必须使用你自己的 GitHub 账号凭据，我无法代替你登录。仓库已在 GitHub 创建为公开空仓库（未勾选任何初始化文件，避免与本地 `README.md` / `.gitignore` 冲突）。在解压后的目录内执行：
 
 ```bash
-git remote add origin https://gitee.com/<你的用户名>/NCU-Human-AI-Programming.git
+git remote add origin https://github.com/ncu-luotianrui/NCU-AI-Programing.git
 git branch -M main
 git push -u origin main
 ```
 
-推送成功后，把公开 URL 填回本报告开头的「Git 作品集主仓库链接」。
+推送成功后，本报告开头的「Git 作品集主仓库链接」即生效，刷新 https://github.com/ncu-luotianrui/NCU-AI-Programing 应能看到 `index.html`、`README.md` 与 7 次 Commit。
 
-> 若仓库级身份仍是占位值，先修正署名再补一次提交：
-> `git config user.name "你的姓名"` / `git config user.email "你的邮箱"`
+> 仓库级署名已统一为 `罗天瑞 <18687833088@163.com>`，无需再手动 `git config`。
+> 若提示 `remote origin already exists`，改用 `git remote set-url origin <地址>`；若提示认证失败，GitHub 已取消密码推送，需使用 Personal Access Token（勾选 `repo`）或在弹窗中通过 Git Credential Manager 登录。
 
 ---
 
-## 六、提交前请替换的占位项
+## 六、交付前信息核对
 
-1. 本报告开头的 **姓名 / 学号 / 学院与专业 / Git 仓库链接**；
-2. 压缩包与文件夹名 `Week05_Lab_学号姓名` 中的「学号姓名」改为真实学号姓名；
-3. `git config` 中的仓库级 `user.name` / `user.email`（当前为占位值 `[姓名]` / `student@ncu.edu.cn`）；
-4. 执行 `git push` 后回填仓库 URL。
+| 项目 | 状态 |
+| :--- | :--- |
+| 姓名 / 学号 / 专业 | ✅ 罗天瑞 / 8802126015 / 工业设计 |
+| Git 作品集主仓库链接 | ✅ 已填公开仓库 URL |
+| 文件夹与压缩包名 | ✅ `Week05_Lab_8802126015罗天瑞` |
+| `git config user.name` / `user.email` | ✅ 已统一，含全部历史提交 |
+| `git push` 同步至远端 | ⚠️ **唯一剩余待办**，见第五节 |
 
 ---
 
 ## 附：目录结构
 
 ```text
-Week05_Lab_学号姓名/
-├── .git/                        完整提交历史（6 次 Commit）
+Week05_Lab_8802126015罗天瑞/
+├── .git/                        完整提交历史（7 次 Commit）
 ├── .gitignore
 ├── index.html                   最终单文件交互应用（双击即运行）
 ├── README.md                    本报告（含人机协同三反思与 Git 记录）

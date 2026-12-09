@@ -15,7 +15,7 @@
 
 | 任务 | 内容 | 状态 |
 | :--- | :--- | :--- |
-| 任务一 | 初始化课程作品集仓库与第 5 周无菌工作区，锁定 Git 基线 | ✅ 完成（本地仓库，待本人 push 至远端） |
+| 任务一 | 初始化课程作品集仓库与第 5 周无菌工作区，锁定 Git 基线 | ✅ 完成（已推送至公开 GitHub 仓库 `main` 分支） |
 | 任务二 | 单摆物理模拟器 MVP：Canvas + `requestAnimationFrame` + Euler-Cromer 积分 | ✅ 完成 |
 | 任务三 | 摆长 / 重力 / 阻尼三滑块实时联动、数值标签、重置摆动按钮 | ✅ 完成 |
 | 任务四 | 控制台报错捕获与 ReAct 闭环自愈（内联 `onclick` → 统一事件绑定） | ✅ 完成 |
@@ -82,7 +82,7 @@ Uncaught ReferenceError: resetAnimation is not defined
 
 ## 三、Git 敏捷演进提交历史记录
 
-本仓库共 **7 次**清晰 Commit，完整对应"意图 → 演进 → 自愈 → 整合 → 沉淀 → 交付定稿"的迭代足迹：
+本仓库共 **8 次**清晰 Commit，完整对应"意图 → 演进 → 自愈 → 整合 → 沉淀 → 定稿 → 同步"的迭代足迹：
 
 ```text
 e7364ad docs: complete human-AI tri-reflection report and add bonus challenge screenshots
@@ -93,7 +93,7 @@ a4150d9 feat: add interactive parameter sliders for length, gravity and damping
 cc32b1d chore(week05): init sterile workspace and lock git baseline
 ```
 
-（第 7 次为交付信息定稿提交 `docs: finalize student identity and repository URL`，将姓名、学号、专业、仓库链接与 Git 署名由占位值替换为正式值；因其为最后一次写入，hash 以仓库 `git log` 为准。）
+（第 7 次为交付信息定稿提交 `docs: finalize student identity and repository URL`，将姓名、学号、专业、仓库链接与 Git 署名由占位值替换为正式值；第 8 次为远端同步完成后的自检状态回填。二者 hash 以仓库 `git log` 为准，上方列出前 6 次核心演进的 hash。）
 
 每次 Commit 都对应一个**可运行的中间版本**，而非一次性堆砌的终稿；`git show <hash>` 可逐步回放单摆从"能摆"到"可控、可自愈、可持久化、可混沌"的全过程。全部提交的作者与邮箱均已统一为 `罗天瑞 <18687833088@163.com>`，日期保留原始演进时间。
 
@@ -106,29 +106,30 @@ cc32b1d chore(week05): init sterile workspace and lock git baseline
 | 双击 `index.html` 能否在浏览器中正常流畅运行 | ✅ | Edge 无头实测，单/双摆均正常渲染，FPS ≈ 62 |
 | F12 → Console 是否有红色报错 | ✅ 0 报错 | `window.onerror` 探针长跑 2.6 秒：`errs: []`，stderr 无 `Uncaught` |
 | `README.md` 是否完整填写"人机协同三反思" | ✅ | 本报告第二节，含原始报错堆栈与修复方案 |
-| 是否已执行 `git push` 同步至 Git 个人作品集 | ⚠️ **待本人执行** | 需本人 GitHub 账号与凭据，见下节 |
+| 是否已执行 `git push` 同步至 Git 个人作品集 | ✅ 已完成 | 2026-12-09 推送至 `main`，GitHub API 复核：公开仓库、8 次提交、作者一致 |
 | 是否已将仓库归档打包为标准 Zip 格式 | ✅ | `Week05_Lab_8802126015罗天瑞.zip`，内含 `.git/` 完整提交历史 |
-| `.git/` 提交历史是否 ≥ 3 次 | ✅ | 7 次 |
+| `.git/` 提交历史是否 ≥ 3 次 | ✅ | 8 次 |
 | 进阶挑战实现截图 / 扩展功能说明 | ✅ | `evidence/preview_single.png`（轨迹 + 相空间）、`evidence/preview_double.png`（彩虹拖尾） |
 
 **静态检查记录**：1 个 script 块、21 个 DOM id / 21 处 `getElementById` 引用全部匹配、0 处内联 `onclick`、0 处 `console.error`、0 处外部资源引用，`node --check` 语法通过。
 
 ---
 
-## 五、远端同步操作指引（需本人执行）
+## 五、远端同步结果（已完成）
 
-本地仓库已完成初始化与全部提交，但 `git push` 必须使用你自己的 GitHub 账号凭据，我无法代替你登录。仓库已在 GitHub 创建为公开空仓库（未勾选任何初始化文件，避免与本地 `README.md` / `.gitignore` 冲突）。在解压后的目录内执行：
+仓库已推送至公开 GitHub 仓库 **ncu-luotianrui/NCU-AI-Programing** 的 `main` 分支（2026-12-09）。GitHub 已取消密码登录，本次通过 Git Credential Manager 的浏览器设备码授权完成认证；建仓时未勾选任何初始化文件，避免与本地 `README.md` / `.gitignore` 冲突。所用命令与复核方式：
 
 ```bash
 git remote add origin https://github.com/ncu-luotianrui/NCU-AI-Programing.git
 git branch -M main
 git push -u origin main
+git ls-remote origin        # 复核远端 HEAD 与本地一致
 ```
 
-推送成功后，本报告开头的「Git 作品集主仓库链接」即生效，刷新 https://github.com/ncu-luotianrui/NCU-AI-Programing 应能看到 `index.html`、`README.md` 与 7 次 Commit。
+**验证结果**：GitHub API 返回 `private: false`、`default_branch: main`，默认分支共 8 次提交，作者全部为 `罗天瑞 <18687833088@163.com>`；公开地址 https://github.com/ncu-luotianrui/NCU-AI-Programing 可直接访问，包含 `index.html`、`README.md` 与 `.git/` 全部历史。
 
 > 仓库级署名已统一为 `罗天瑞 <18687833088@163.com>`，无需再手动 `git config`。
-> 若提示 `remote origin already exists`，改用 `git remote set-url origin <地址>`；若提示认证失败，GitHub 已取消密码推送，需使用 Personal Access Token（勾选 `repo`）或在弹窗中通过 Git Credential Manager 登录。
+> 备忘：若日后换机重新推送，认证仍走 Git Credential Manager；若命令行要求密码，需使用 Personal Access Token（勾选 `repo`），GitHub 已不支持账号密码。
 
 ---
 
@@ -140,7 +141,7 @@ git push -u origin main
 | Git 作品集主仓库链接 | ✅ 已填公开仓库 URL |
 | 文件夹与压缩包名 | ✅ `Week05_Lab_8802126015罗天瑞` |
 | `git config user.name` / `user.email` | ✅ 已统一，含全部历史提交 |
-| `git push` 同步至远端 | ⚠️ **唯一剩余待办**，见第五节 |
+| `git push` 同步至远端 | ✅ 已完成（2026-12-09），见第五节 |
 
 ---
 
@@ -148,7 +149,7 @@ git push -u origin main
 
 ```text
 Week05_Lab_8802126015罗天瑞/
-├── .git/                        完整提交历史（7 次 Commit）
+├── .git/                        完整提交历史（8 次 Commit）
 ├── .gitignore
 ├── index.html                   最终单文件交互应用（双击即运行）
 ├── README.md                    本报告（含人机协同三反思与 Git 记录）
